@@ -169,7 +169,7 @@ const LandingPage: React.FC = () => {
       onClick: () => navigateToTimelineFilter("work"),
       content: renderDefaultCardContent({
         label: "Work Experience",
-        value: "1 year",
+        value: "1.5 years",
         description: "in cybertech",
       }),
     },
@@ -198,8 +198,8 @@ const LandingPage: React.FC = () => {
       size: "small" as const,
       content: renderDefaultCardContent({
         label: "Deployments",
-        value: "1",
-        description: "Successful Deployment",
+        value: "3",
+        description: "Successful Deployments",
       }),
     },
   ];
