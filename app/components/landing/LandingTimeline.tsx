@@ -10,6 +10,7 @@ import {
 import AOS from "aos";
 import "aos/dist/aos.css";
 import { FaBriefcase, FaFlag, FaGraduationCap } from "react-icons/fa";
+import { FaArrowUpRightFromSquare } from "react-icons/fa6";
 import type { IconType } from "react-icons";
 
 export type TimelineFilter = "all" | "education" | "work" | "misc";
@@ -24,6 +25,7 @@ type TimelineItem = {
   miscLabel?: string;
   organization: string;
   period: string;
+  testimonialUrl?: string;
   title: string;
 };
 
@@ -71,12 +73,17 @@ const TIMELINE_ITEMS: TimelineItem[] = [
           href="https://www.synapxe.sg/media-releases/collaboration/healthcare-apps-unified-healthhub-2026"
           target="_blank"
           rel="noreferrer"
-          className="site-link-accent underline decoration-[rgba(110,231,183,0.45)] underline-offset-[3px]"
+          className="text-[color:var(--timeline-accent)] underline decoration-[color:color-mix(in_srgb,var(--timeline-accent)_45%,transparent)] underline-offset-[3px] transition-opacity duration-150 hover:opacity-80 focus-visible:opacity-80"
         >
           the aggregation of Singapore&apos;s public healthcare cluster
           applications under the enhanced HealthHub platform
         </a>
         .
+      </>,
+      <>
+        The enhanced HealthHub app went live on 22 Nov 2026 during my internship
+        and has since supported <strong className="font-semibold text-[color:var(--timeline-accent)]">1 million unique users</strong>, with
+        roughly <strong className="font-semibold text-[color:var(--timeline-accent)]">200,000 daily active users</strong>.
       </>,
       "Supported the project through final development, performance testing, release preparation, and production deployment activities.",
       "Worked within a mature software development lifecycle, collaborating with developers, Business Analysts, and Quality Engineers under an Agile framework.",
@@ -85,6 +92,7 @@ const TIMELINE_ITEMS: TimelineItem[] = [
     id: "synapxe-intern",
     organization: "Synapxe",
     period: "Jun 2026 - Dec 2026",
+    testimonialUrl: "/testimonial/Testimonial%20Letter%20by%20Jian%20Yi.pdf",
     title: "Software Engineer Intern",
   },
   {
@@ -398,6 +406,18 @@ const LandingTimeline = ({
                         ))}
                       </div>
                     </div>
+
+                    {item.testimonialUrl ? (
+                      <a
+                        href={item.testimonialUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="-mt-2 inline-flex items-center gap-1.5 pl-4 text-[0.9rem] font-semibold text-[color:var(--timeline-accent)] transition-opacity duration-150 hover:opacity-80 focus-visible:opacity-80"
+                      >
+                        <FaArrowUpRightFromSquare className="h-3.5 w-3.5" />
+                        View Testimonial PDF
+                      </a>
+                    ) : null}
                   </div>
                 </div>
               </article>

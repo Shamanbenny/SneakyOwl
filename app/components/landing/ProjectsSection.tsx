@@ -429,14 +429,14 @@ const PROJECTS: ProjectItem[] = [
       {
         height: 869,
         label: "View Dr. Andie's Testimonial",
-        pdfUrl: "/blog/raffles-go/Testimonial%20Letter%20for%20RafflesGo.pdf",
+        pdfUrl: "/testimonial/Testimonial%20Letter%20by%20Andie%20Ang.pdf",
         thumbnail: "/landing/Testimonial%20Thumbnail%20for%20RafflesGo_1.png",
         width: 784,
       },
       {
         height: 590,
         label: "View Prof. Rigger's Testimonial",
-        pdfUrl: "/blog/raffles-go/Testimonial%20Letter%20for%20Benny.pdf",
+        pdfUrl: "/testimonial/Testimonial%20Letter%20by%20Manuel%20Rigger.pdf",
         thumbnail: "/landing/Testimonial%20Thumbnail%20for%20RafflesGo_2.png",
         width: 584,
       },

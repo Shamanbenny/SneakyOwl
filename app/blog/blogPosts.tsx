@@ -37,6 +37,20 @@ export type BlogPost = BlogPostMeta & {
 
 export const BLOG_POSTS: BlogPostMeta[] = [
   {
+    contentPath: "content/blog/correction-to-constraint.mdx",
+    publishedAt: "2026-11-24",
+    project: {
+      githubRepoUrl: "https://github.com/Shamanbenny/agent-tools",
+    },
+    slug: "correction-to-constraint",
+    shortTitle: "Correction to Constraint",
+    summary:
+      "How I stopped repeating corrections to coding agents by turning each one into a lint rule, test, or CI check, following Lauren Tan's inverse pyramid, with Atomic's symbol graph for code exploration.",
+    tags: ["Claude Code", "Agentic Workflow", "Static Analysis", "Code Review", "Symbol Graph", "Skills"],
+    title: "Agents write trustable code when corrections become checks, not prose",
+    type: "project",
+  },
+  {
     contentPath: "content/blog/primap-agentic-testing.mdx",
     publishedAt: "2026-10-25",
     project: {},

@@ -291,7 +291,7 @@ export const RafflesGoTestimonial = () => (
           •
         </span>
         <a
-          href="/blog/raffles-go/Testimonial%20Letter%20for%20Benny.pdf"
+          href="/testimonial/Testimonial%20Letter%20by%20Manuel%20Rigger.pdf"
           target="_blank"
           rel="noreferrer"
           className="inline-flex items-center gap-2 text-[color:var(--site-accent)] transition-colors duration-150 hover:text-[color:var(--site-accent-soft)] focus-visible:text-[color:var(--site-accent-soft)]"
@@ -370,7 +370,7 @@ export const RafflesGoTestimonial = () => (
           •
         </span>
         <a
-          href="/blog/raffles-go/Testimonial%20Letter%20for%20RafflesGo.pdf"
+          href="/testimonial/Testimonial%20Letter%20by%20Andie%20Ang.pdf"
           target="_blank"
           rel="noreferrer"
           className="inline-flex items-center gap-2 text-[color:var(--site-accent)] transition-colors duration-150 hover:text-[color:var(--site-accent-soft)] focus-visible:text-[color:var(--site-accent-soft)]"
