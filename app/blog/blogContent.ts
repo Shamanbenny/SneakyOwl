@@ -21,7 +21,7 @@ type BlogPostWithContent = BlogPost & {
 };
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
-  dateStyle: "long",
+  dateStyle: "medium",
 });
 
 const normalizeHeadingText = (text: string) =>
