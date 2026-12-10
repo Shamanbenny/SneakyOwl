@@ -1,0 +1,204 @@
+The rule was in `AGENTS.md`. It was written clearly, in a section with a bold heading, and it said **do not edit a migration that has already been deployed**.
+
+An agent edited a deployed migration anyway. Nothing failed locally. The tests passed, the review looked fine, and the pull request merged cleanly. Then the hosting platform tried to start the new version, the database migration tool compared its checksum against the history it had already applied, and the app refused to boot.
+
+That was the moment I stopped believing that a better-worded rule would fix this. The agent had not disobeyed the rule out of malice. It had simply been handed a request, and a request is something an agent can skip, misread, or reasonably talk itself out of.
+
+This post is about what I changed instead: **turning every correction I give an agent into a check that runs in code**, rather than another line of prose. It covers the talk that gave me the idea, the small skill I wrote to apply it, what it looked like on a real repository, and how you could do the same on yours. It also covers the symbol graph that helped my agents perform code exploration without relying on its limited context from listing directories and potentially missing critical existing functions.
+
+## Where the Idea Came From
+
+At AI Engineer CODE 2026, [Lauren Tan](https://www.linkedin.com/in/laurenelizabethtan/), a Principal Engineer on Grok Bot at SpaceXSI, gave a talk called [All Code Is Slop (Except Mine)](https://ai.engineer/code/2026/talks/lauren-tan). Her team lands thousands of agent-written pull requests a month, and her argument for why that stays trustworthy is blunt:
+
+> "every time we correct our agents, it turns into one of these deterministic checks or we think about how to categorically eliminate that problem in the code through better API design, through better architecture."
+
+She describes an inverted pyramid. Most of the effort goes into the wide, trusted base. The narrow top is the part you trust least.
+
+```text
+  PROSE          rules, skills, AGENTS.md         judgment calls only
+  VERIFICATION   the agent runs and checks it     runtime, formal methods
+  STATIC         lint, types, tests, CI           deterministic
+  CODEBASE       API design, architecture         deterministic, most trusted
+  ----------------------------------------------------------------
+  residue: human review, shrinking to reading verification artifacts
+```
+
+Human review is the leftover cost that the layers exist to shrink. The goal is not to catch mistakes cheaply at an earlier review stage. It is to make the mistake **impossible to express**, or at least **impossible to merge**.
+
+| Layer | If an agent makes the mistake | In the talk |
+|---|---|---|
+| Prose | Nothing stops it. It is caught only if the agent read the rule and followed it. | Rules, skills, `AGENTS.md` |
+| Verification | The agent runs the app, sees the bug, and fixes it before opening the PR. | Browser traces, a feature map, model checking |
+| Static analysis | The build fails, and the error says how to fix it. | Lint rules, a dependency-graph analyzer |
+| Codebase | It can't write it. No API allows it. | `useEffect` banned in product code |
+
+Her reasons for preferring the lower layers are practical. A check in code is reproducible. A rule in prose is read inconsistently, and she notes that agents also use prose as an escape hatch: they write comments and notes that justify not doing the right thing, and the next agent copies the workaround.
+
+## Turning the Talk into a Skill
+
+I did not want to remember this talk every time I corrected an agent. I wanted the agent to remember it.
+
+So in the same session where I researched the talk, I asked the agent to turn its notes into a skill. The result is [`correction-to-constraint`](https://github.com/Shamanbenny/agent-tools/tree/main/skills/correction-to-constraint) in my [`agent-tools`](https://github.com/Shamanbenny/agent-tools) repository, with the [research notes on the talk](https://github.com/Shamanbenny/agent-tools/blob/main/skills/correction-to-constraint/references/inverse-pyramid.md) kept beside it as a reference.
+
+It triggers whenever I correct the agent, point out an anti-pattern, write or receive a review comment, or the same mistake appears twice. The agent then follows a short loop:
+
+1. **Fix the instance** I pointed out.
+2. **Name the pattern** in one sentence, and check whether the codebase already contains it elsewhere, because agents tend to copy existing patterns.
+3. **Choose the lowest layer that can hold it**: change the API, add a lint, type or test rule, add a verification step, or, only as a last resort, write one line of prose.
+4. **Make the check teach the fix.** The error message says what to do, not only what went wrong.
+5. **Prove the check works.** It must fail on the bad pattern and pass on the corrected code.
+6. **Block new occurrences first**, then clean up the old ones.
+
+Two details came from using it. I asked for the agent to use its **Ask user** tool when the pattern is ambiguous, two layers fit, or the right behaviour depends on business logic that nobody documented, since a wrong guess there would enforce the wrong rule permanently. And every run ends with a report in a fixed shape, so I can read what happened in a few seconds:
+
+```text
+pattern: <the general mistake>
+layer:   codebase | static | verification | prose
+change:  <the constraint, or the proposal awaiting approval>
+proof:   <command showing the check fails on bad code and passes on fixed code>
+residue: <existing violations left, or none>
+```
+
+## Before: Corrections Lived in Prose
+
+To be fair to my earlier workflow, it was not careless. My agents wrote tests first, committed one issue per commit, and had a reviewer subagent check each batch. I also kept memory notes and an `AGENTS.md` that grew with every lesson.
+
+But look at where my corrections went. In one earlier session I told an agent that some code comments it wanted to delete were deliberate context for future agents. It apologised and saved the preference to memory. That is a reasonable thing to do, and it is also a rule that lives in a note, waiting to be read by the next session.
+
+The clearest picture of this period is the largest pull request on a private backend I work on with a small team. It ran for five days, and by the time it merged it had:
+
+- **71 commits** across **169 files**, with **+6,472 / −864** lines
+- **53 numbered review findings**, from a teammate's review and from agent-assisted reviews I ran
+- **24 of those 53 about repeated code**
+
+Those maintainability findings were the kind of thing a machine can check. Looking back through them, most of the ones I later handled with linters and tests were:
+
+- exception classes and handlers scattered across feature packages, each written its own way
+- web-layer types leaking into services and repositories
+- controllers reaching into repositories directly
+- inline rounding modes instead of named constants
+- HTTP clients built by hand, each with its own timeouts
+- hard-coded colours, gradients and relative imports on the frontend
+
+Together, repeated code and maintainability made up roughly 40 to 45 percent of the review comments I had to go over before approving the agents to fix it. I was spending most of my review attention on things that never needed a person.
+
+Reviewing that way works, but it becomes a treadmill. While it did helped my efficiency greatly to have figured out a way to loop through feature implementation to code review to its fixes, I started feeling like I was the bottleneck in the system in having to check through each simple mistake that the agents had made, which only became more work the more of these rules I started expecting the agents to follow.
+
+## Applying It to Two Repositories
+
+The day I finished the skill, I installed it for both Claude Code and Codex by copying the folder into `~/.claude/skills` and `~/.agents/skills`. Then I asked the agent to apply it to the existing repositories, a TypeScript frontend and a Kotlin backend, by walking through every clause in each `AGENTS.md` and asking which ones could move down the pyramid.
+
+It produced a single pull request on the backend, titled "move agent rules into enforced checks". The repositories are private, so I describe the checks in general terms. Here are the parts worth copying.
+
+### A lock on deployed migrations
+
+The rule that had failed in production became a script that CI runs on every pull request. It compares the branch against the merge base with `main` and fails if a migration that already exists on `main` was edited, renamed, or deleted:
+
+```text
+Deployed migration lock:
+  - V14__add_index.sql is deployed but was modified; restore it and add a new migration above V22 instead.
+```
+
+The error message names the file, the violation, and the fix. An agent that trips it does not need to read the README to find out what to do.
+
+This also raised a problem I had not planned for. Before a production release I might want to fold the whole migration history into a smaller set. Would my own lock block that? We agreed on a label, `migration-fold`, that skips the check, with a description warning that the database must be reset and re-migrated. 
+
+### Lint rules with a fix-it message
+
+On the frontend, prose such as "use the `#/` alias, never relative imports" became an ESLint rule built from restrictions the project already had installed:
+
+```js
+const localImports = {
+  regex: '^\\.{1,2}/',
+  message:
+    "Import local code through the '#/' alias (src/ or tests/), even from the same directory.",
+}
+```
+
+Other rules ban raw hex colours, decorative gradients, and casting route destinations, each with a message that says what to use instead.
+
+### Architecture rules as ordinary tests
+
+For the backend, JUnit was already installed and the repository already contained a test that scans source files for forbidden text. So the layer rules became more tests in that style, with no new library:
+
+```kotlin
+@Test
+fun `controllers reach data only through services`() {
+    assertNone(
+        scan(main, inLayer("controller"), Regex("""^import com\.example\.app\.\w+\.repository\.|Jdbc(Client|Template)""")),
+        "Move data access into a service; controllers delegate use cases to services.",
+    )
+}
+```
+
+Other tests in the same file keep exceptions in one package, keep web types out of services, ban inline rounding modes, and keep database writes for each domain behind its own service.
+
+### A runtime guard
+
+One rule in the backend notes said never to call an external service while holding a database transaction. A slow call there holds row locks, and other writers start failing. I asked what such a guard would look like, and then said yes, because the point was to stop an agent from adding a long call inside a lock. It became one function, `requireOutsideTransaction`, applied at the shared point where every provider client is built. It throws immediately when called inside a transaction.
+
+### Proving each one fails
+
+Every check was shown to fail on a deliberately bad input and pass on the clean tree: edited, deleted and renamed migrations, a misnamed migration file, a violating file planted for each boundary rule, and the guard tested inside and outside a transaction.
+
+This step caught problems with my own checks. An import-restriction plugin could not resolve the `#/` alias, so the first rule never fired and had to be replaced. A reviewer found that the ban on `axios` also applied inside the server files where it was allowed, and that a second import alias, left in the TypeScript config, quietly bypassed one of the boundary rules. A probe that was meant to test a shallow clone had accidentally found a merge base, so it tested nothing until I had the agent rebuild it. A check you have not seen fail is not a check.
+
+## After: What Changed in the Next Pull Request
+
+About two weeks after the first large pull request merged, I opened another backend pull request of about the same size, and it was reviewed under the same process but with the guard in place. Here is how the two compare, counting findings by the label each one carries in its title.
+
+| | Before: PR #7 | After: PR #21 |
+|---|---|---|
+| Time open | 5 days | 5 days |
+| Commits | 71 | 44 |
+| Files changed | 169 | 197 |
+| Lines | +6,472 / −864 | +5,508 / −1,908 |
+| Review findings | 53 | 24 |
+| Labelled repeated code | 24 | 2 |
+| Labelled maintainability | 8 | 8 |
+| Labelled security, financial integrity or atomicity | 6 | 8 |
+
+A finding can carry two labels, so the rows overlap.
+
+I want to be careful here. This is not a controlled experiment. The two features are different, and although the pull requests are about equally large in changed lines, I cannot say they are equally complex. The bar for what I expect my reviewers to catch also rises the more I work in the repository, so a review that still finds 24 things is not evidence that the checks failed. The second pull request had no teammate review either, only my own agent-assisted reviews. I would not claim that a skill produced any of these numbers.
+
+What I can say is how the *kind* of feedback changed. In the first pull request, 24 of the 53 findings were repeated code. In the second there were only two, and each was specific to their own module (which meant that writing a guard for something like these was not practical). The categories I had moved into linters and tests did not come back. No finding raised a layer violation, a misplaced exception class, a hand-built HTTP client or an inline rounding mode. This is a backend pull request, so the frontend rules are not tested by it. The few that returned were cases where a human has to decide whether a rule should hold or change as the project develops.
+
+The eight maintainability findings are the same count as before, but they are a different kind. Four describe documentation that went stale after the behaviour changed, for example a README that still said confirmation updates balances after crediting had moved to payout. That is what prose does when nothing checks it.
+
+Most of the rest are things only a person would think to ask: a payout whose response is lost can never be exported, two editors can silently overwrite each other's split changes, a contributor-search endpoint lets any user list every account, and a background job holds an admin's account lock for its whole run. A lint rule cannot find those, and I would rather my review time went there because they impact the business logic of my system.
+
+## Using Symbol Graph to provide accurate context
+
+Static checks decide whether the code is allowed. They do not help an agent find which code to read, and that decides whether it sees everything a change touches. Without a map, an agent explores by guessing. It reads folder and file names, opens what looks relevant, and follows imports. That works when a feature sits where its name suggests. It fails when the code that matters lives somewhere unconventional: a security rule inside a configuration class, a helper in a shared package, a database column named after a vendor. Two runs of the same task can open different files and find different things, and that inconsistency is what I wanted to remove.
+
+A symbol graph replaces the guessing with a lookup. [Atomic Claude](https://atomic.alonso.network/) indexes every symbol in the repository (functions, classes, columns, imports) and the call relationships between them. The agent describes the area it is working on with several words that mean roughly the same thing, such as login, logout, authentication, jwt and session. The graph matches those words against symbol names, not meaning, so the agent supplies the synonyms and the graph finds every symbol that matches any of them, wherever it lives. The result comes back grouped by file, with the call paths between the matches. On my backend, the query `atomic code explore "login logout authentication jwt clerk session"` (in the command list below) returned the security filter chain, the Clerk identity client, the session endpoint, the migration column that stores the Clerk user ID, and the test for session tokens, from five different packages. The agent did not have to know in advance that authentication touches a migration file.
+
+Fewer tokens are a side effect. An agent that no longer reads file after file to find its way spends less, which it's impact compounds as every file it does open gets sent again on every later turns. [A blog post on Claude Code's wasted exploration tokens](https://vexp.dev/blog/claude-code-90-percent-tokens-wasted-on-exploration) calls this the "exploration tax". I would not trust its headline figure of 90 percent, because it comes from illustrative examples and an unpublished benchmark, and the author sells a tool for this.
+
+Within the same backend repository consisting of about 400 files, Atomic Claude, as a program, was able to efficiently index all 6,931 symbols and its 15,807 relationships in a couple of seconds without any token usage as it relies entirely on tree-sitter to parse grammar for structured languages from source into a labelled tree. Running `explore` on any given feature flows therefore returns information that points the agents towards the source files without trying to interpret the source!
+
+This matters for trust. Instead of relying on human-readible documentations which can easily become stale and inaccurate as the codebase changes, the agent gets to keep an up-to-date map of the repository through a deterministic code indexing system by performing re-syncs after large edits instead of relying on what it remembers reading an hour ago.
+
+## Doing This in Your Own Repository
+
+You do not need my skill or my tools to start. You need a habit.
+
+1. **Notice the correction.** Each time you tell an agent "no, do it this way", or leave a review comment on its code, treat it as a bug in your environment, not in that one change.
+2. **Walk down the layers.** Ask in order: can the API or module structure make this impossible? Can a linter, type, test or CI check detect it? Can the agent observe it by running the code? Only then do we try to fix the problem.
+3. **Use what you already have,** but don't be afraid to be creative with your methods. I used an ESLint setup, a JUnit test pattern, and a shell script in CI.
+4. **Write the error message for the agent.** "Import local code through the `#/` alias" teaches the fix. "Relative import banned" does not.
+5. **Watch it fail.** Plant a violation and confirm the check catches it, then confirm the clean code passes.
+6. **Land the rule before the cleanup.** Block new violations first, then fix the old ones.
+7. **Delete the prose it replaced.** Otherwise the repository now says the same thing twice and one of them will go stale.
+
+If you want a starting point, a good first rule is whichever correction you have made three times. It is already proven to matter.
+
+## Limits
+
+- **Some rules need judgment.** Whether an abstraction earns its place, or which design suits a screen, stays in prose and in review. The skill is about not using prose for rules that code can hold.
+- **Checks can be wrong.** A rule that over-blocks trains the agent and the team to look for exceptions. Proving each rule on bad and good input is cheap compared with the cost of a rule nobody trusts.
+- **Passing checks are not correctness.** I've experienced findings that passed every static check. These layers reduce what review has to catch. They do not replace it.
+- **Cleanup has a cost.** Adding a rule to an older codebase can flag existing violations. I checked that mine flagged none, but yours may need an allowlist and a plan.
+
+The skill, the research notes on the talk, and the rest of my agent tools are in [agent-tools](https://github.com/Shamanbenny/agent-tools). If you try the same approach on your own repository, I would like to hear which correction you turned into a check first.
