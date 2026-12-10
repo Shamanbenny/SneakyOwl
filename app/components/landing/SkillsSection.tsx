@@ -39,6 +39,7 @@ import {
   SiVitest,
 } from "react-icons/si";
 import { FaCode, FaMicrochip } from "react-icons/fa6";
+import { VscAzureDevops } from "react-icons/vsc";
 import { cloneElement, useEffect, useState, type ReactElement, type SVGProps } from "react";
 import { VscVscode } from "react-icons/vsc";
 
@@ -241,6 +242,12 @@ const SKILL_CATEGORIES: SkillCategoryItem[] = [
         icon: <SiRailway className="h-4 w-4" />,
         id: "railway",
         label: "Railway",
+        showInLogoLoop: true,
+      },
+      {
+        icon: <VscAzureDevops className="h-4 w-4" />,
+        id: "azure-devops",
+        label: "Azure DevOps",
         showInLogoLoop: true,
       },
       {
