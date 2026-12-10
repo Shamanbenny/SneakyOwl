@@ -86,7 +86,7 @@ const TIMELINE_ITEMS: TimelineItem[] = [
         roughly <strong className="font-semibold text-[color:var(--timeline-accent)]">200,000 daily active users</strong>.
       </>,
       "Supported the project through final development, performance testing, release preparation, and production deployment activities.",
-      "Worked within a mature software development lifecycle, collaborating with developers, Business Analysts, and Quality Engineers under an Agile framework.",
+      "Worked within a mature software development lifecycle, collaborating with developers, Business Analysts, and Quality Control engineers under an Agile framework.",
       "Handled live production data updates through approved cloud deployment pipelines.",
     ],
     id: "synapxe-intern",
