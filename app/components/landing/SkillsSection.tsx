@@ -14,6 +14,7 @@ import {
   SiGit,
   SiIntellijidea,
   SiJavascript,
+  SiKotlin,
   SiNodedotjs,
   SiNumpy,
   SiOpenai,
@@ -23,6 +24,7 @@ import {
   SiPython,
   SiPytorch,
   SiR,
+  SiRailway,
   SiReact,
   SiRedis,
   SiResend,
@@ -109,6 +111,12 @@ const SKILL_CATEGORIES: SkillCategoryItem[] = [
         icon: <SiPython className="h-4 w-4" />,
         id: "python",
         label: "Python",
+        showInLogoLoop: true,
+      },
+      {
+        icon: <SiKotlin className="h-4 w-4" />,
+        id: "kotlin",
+        label: "Kotlin",
         showInLogoLoop: true,
       },
       {
@@ -227,6 +235,12 @@ const SKILL_CATEGORIES: SkillCategoryItem[] = [
         icon: <SiTerraform className="h-4 w-4" />,
         id: "terraform",
         label: "Terraform",
+        showInLogoLoop: true,
+      },
+      {
+        icon: <SiRailway className="h-4 w-4" />,
+        id: "railway",
+        label: "Railway",
         showInLogoLoop: true,
       },
       {
