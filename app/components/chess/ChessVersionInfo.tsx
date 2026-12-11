@@ -229,11 +229,6 @@ const ChessVersionInfo = ({
           Loading chess engine metadata...
         </p>
       ) : null}
-      {error ? (
-        <p className="site-surface-card rounded-lg p-4 text-center text-[color:var(--site-text-muted)]">
-          {error}
-        </p>
-      ) : null}
       {!isLoading && !error && orderedVersions.length === 0 ? (
         <p className="site-surface-card rounded-lg p-4 text-center text-[color:var(--site-text-muted)]">
           No approved chess bot information is available right now.

@@ -12,6 +12,7 @@ import ChessIntro from "./ChessIntro";
 import { CONTROL_LABEL_CLASS } from "./chessStyles";
 import InfoTooltip from "@/app/components/shared/feedback/InfoTooltip";
 import DropdownField from "@/app/components/shared/ui/DropdownField";
+import { useNotifications } from "@/app/components/shared/feedback/NotificationProvider";
 
 type ChessBotOption = {
   label: string;
@@ -994,6 +995,7 @@ const ChessContent = () => {
   >();
   const [metadataLoading, setMetadataLoading] = useState(true);
   const [metadataError, setMetadataError] = useState<string | null>(null);
+  const { notify } = useNotifications();
   const [historyStartFen, setHistoryStartFen] = useState(STARTING_FEN);
   const [boardHistory, setBoardHistory] = useState<BoardHistoryEntry[]>([]);
   const [historyCopyState, setHistoryCopyState] = useState<"idle" | "copied">(
@@ -1393,9 +1395,10 @@ const ChessContent = () => {
           return;
         }
 
-        setMetadataError(
-          "Chess metadata could not be loaded. Please try again later.",
-        );
+        const message =
+          "Chess metadata could not be loaded. Please try again later.";
+        setMetadataError(message);
+        notify(message, "error");
         setChessVersions([]);
         setChessMetadata(undefined);
         setBotVersion("");
@@ -1411,7 +1414,7 @@ const ChessContent = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [notify]);
 
   useEffect(() => {
     syncTurnState(game);
