@@ -325,6 +325,45 @@ body *::selection {
   opacity: 0.6;
 }
 
+/* Matches the Filter Buttons reference in /design-component. */
+.site-filter-chip {
+  border: 1px solid var(--site-border-strong);
+  border-radius: 999px;
+  background-color: var(--site-bg-strong);
+  color: var(--site-text-muted);
+  padding: 0.5rem 1rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.site-filter-chip:hover,
+.site-filter-chip:focus-visible {
+  color: var(--site-text-strong);
+}
+
+.site-filter-chip:focus-visible {
+  outline: 2px solid var(--site-accent-focus-ring);
+  outline-offset: 2px;
+}
+
+.site-filter-chip[aria-pressed="true"] {
+  border-color: var(--site-accent-border-soft);
+  background-color: var(--site-accent-strong);
+  color: var(--site-text-strong);
+}
+
+@media (min-width: 640px) {
+  .site-filter-chip {
+    font-size: 0.82rem;
+  }
+}
+
 .site-link-accent {
   color: var(--site-accent);
 }

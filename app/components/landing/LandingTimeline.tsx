@@ -304,11 +304,7 @@ const LandingTimeline = ({
 
                 setActiveFilter(filter);
               }}
-              className={`rounded-full border px-4 py-2 text-[0.78rem] font-semibold uppercase tracking-[0.14em] transition-colors duration-150 sm:text-[0.82rem]
-                ${isActive
-                  ? "border-[color:var(--site-accent-border-soft)] bg-[color:var(--site-accent-strong)] text-[color:var(--site-text-strong)]"
-                  : "border-[color:var(--site-border-strong)] bg-[color:var(--site-bg-strong)] text-[color:var(--site-text-muted)] hover:text-[color:var(--site-text-strong)]"
-                }`}
+              className="site-filter-chip"
               aria-pressed={isActive}
             >
               {getFilterLabel(filter)}
