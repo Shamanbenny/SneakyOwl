@@ -1,3 +1,4 @@
+import ChessIntro from "@/app/components/chess/ChessIntro";
 import { Skeleton } from "@/app/components/shared/ui/skeleton";
 
 const shellContainerClassName =
@@ -87,10 +88,10 @@ export const ChessPageSkeleton = () => (
       {/* Mirrors ChessKnightTourTitle: the banner's svg viewBox is 382x102. */}
       <div className="chess-tour">
         <Skeleton className="aspect-[382/102] w-full rounded-md" />
-        <Skeleton className="mx-auto mt-2 h-4 w-[200px] rounded-full" />
+        <Skeleton className="mx-auto mt-2 h-[19px] w-[200px] rounded-full" />
       </div>
       <div className="chess-play grid grid-cols-1 gap-5">
-        <div className="w-full">
+        <div className="mx-auto w-full max-w-[500px]">
           <Skeleton className="mb-1 h-4 w-full rounded-full" />
           <Skeleton className="mb-2 h-6 w-full rounded-sm" />
           <Skeleton className="aspect-square w-full rounded-sm" />
@@ -101,21 +102,39 @@ export const ChessPageSkeleton = () => (
             {Array.from({ length: 2 }).map((_, index) => (
               <div key={index} className="flex flex-col gap-1.5">
                 <Skeleton className="h-4 w-20 rounded-full" />
-                <Skeleton className="h-10 w-full rounded-md" />
+                <Skeleton className="h-[42px] w-full rounded-md" />
               </div>
             ))}
           </div>
           <div className="flex flex-col gap-1.5">
             <Skeleton className="h-4 w-28 rounded-full" />
-            <Skeleton className="h-10 w-full rounded-md" />
+            {/* Same wrapping rules as the FEN row, with the controls' natural
+                sizes; min-heights let them stretch when they share a line. */}
+            <div className="flex flex-wrap gap-2">
+              <Skeleton className="min-h-[38px] min-w-[16rem] flex-[999_1_0%] rounded-md max-sm:min-w-0 max-sm:basis-full" />
+              <div className="grid flex-1 grid-cols-2 gap-2 sm:flex">
+                <Skeleton className="col-span-2 min-h-10 min-w-[103px] rounded-md sm:flex-1" />
+                <Skeleton className="min-h-[42px] min-w-[78px] rounded-md sm:flex-1" />
+                <Skeleton className="min-h-[42px] min-w-[126px] rounded-md sm:flex-1" />
+              </div>
+            </div>
           </div>
           <div className="flex flex-1 flex-col gap-3 border-t border-[color:var(--site-border)] pt-5">
-            <Skeleton className="h-4 w-16 rounded-full" />
-            <Skeleton className="min-h-[140px] flex-1 rounded-md" />
+            <div className="flex items-center justify-between">
+              <Skeleton className="h-4 w-16 rounded-full" />
+              <Skeleton className="h-[34px] w-[142px] rounded-md" />
+            </div>
+            <Skeleton className="min-h-[158px] flex-1 rounded-md sm:min-h-[138px]" />
           </div>
         </div>
       </div>
-      <Skeleton className="mt-10 h-[220px] w-full rounded-[26px]" />
+      {/* An invisible copy of the intro sets the block's height at every width. */}
+      <div className="relative mt-10">
+        <div className="invisible [&>section]:mt-0">
+          <ChessIntro />
+        </div>
+        <Skeleton className="absolute inset-0 rounded-lg" />
+      </div>
     </div>
   </div>
 );

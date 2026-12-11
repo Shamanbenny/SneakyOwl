@@ -1465,8 +1465,10 @@ const ChessContent = () => {
             }
             playerColor={playerColor}
           />
+          {/* react-chessboard draws nothing until it has measured its box, so
+              the square is reserved here and shaded like a skeleton meanwhile. */}
           <div
-            className={`${BOARD_CONTAINER_CLASS} border-4 border-[color:var(--site-border-strong)]`}
+            className={`${BOARD_CONTAINER_CLASS} aspect-square border-4 border-[color:var(--site-border-strong)] bg-[color:var(--site-bg-soft)]`}
           >
             <Chessboard
               position={game.fen()}
@@ -1519,7 +1521,7 @@ const ChessContent = () => {
             <div className="flex flex-col gap-1.5">
               <span className={CONTROL_LABEL_CLASS}>Bot version</span>
               {metadataError ? (
-                <span className="flex min-h-[2.5rem] items-center rounded-md border border-[color:var(--site-border)] px-3 text-sm text-[color:var(--site-text-muted)]">
+                <span className="flex min-h-[42px] items-center rounded-md border border-[color:var(--site-border)] px-3 text-sm text-[color:var(--site-text-muted)]">
                   Live versions unavailable
                 </span>
               ) : (
