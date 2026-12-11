@@ -144,7 +144,7 @@ const VersionEntry = ({
           className="h-3 w-3 shrink-0 text-[color:var(--site-text-muted)] transition-transform duration-200 group-open:rotate-180"
         />
       </summary>
-      <div className="max-w-[72ch] space-y-4 px-4 pb-5 pt-1 text-sm leading-6">
+      <div className="space-y-4 px-4 pb-5 pt-1 text-sm leading-6">
         {summary ? (
           <p className="text-[color:var(--site-text-strong)]">{summary}</p>
         ) : null}
