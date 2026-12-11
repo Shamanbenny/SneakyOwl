@@ -63,7 +63,7 @@ const isExternalUrl = (href: string) => /^https?:\/\//.test(href);
 const ChessIntro = () => {
   return (
     <section className="mt-10 text-[color:var(--site-text)]">
-      <article className="site-surface-card mx-auto rounded-[26px] p-4 sm:p-5 lg:p-6">
+      <article className="site-surface-card mx-auto rounded-lg p-4 sm:p-5 lg:p-6">
         <div className="mb-4 flex flex-wrap gap-2">
           {INTRO_TAGS.map((tag) => (
             <span
@@ -77,7 +77,7 @@ const ChessIntro = () => {
             </span>
           ))}
         </div>
-        <p className="w-full text-[0.94rem] leading-7 text-[color:var(--site-text-strong)] sm:text-[0.98rem]">
+        <p className="text-[0.94rem] leading-7 text-[color:var(--site-text-strong)] sm:text-[0.98rem]">
           This page serves the current{" "}
           <a
             href="https://github.com/Shamanbenny/autoresearch-chess"

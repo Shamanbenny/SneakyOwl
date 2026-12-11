@@ -9,6 +9,7 @@ import ChessVersionInfo, {
 import { FaChevronDown } from "react-icons/fa6";
 import { PawnIcon } from "./ChessPieceIcons";
 import ChessIntro from "./ChessIntro";
+import { CONTROL_LABEL_CLASS } from "./chessStyles";
 import InfoTooltip from "@/app/components/shared/feedback/InfoTooltip";
 import DropdownField from "@/app/components/shared/ui/DropdownField";
 
@@ -80,8 +81,6 @@ type ChessMetadataResponse = ChessMetadata;
 const CHESS_API_BASE_URL = "https://chess.sneakyowl.net";
 const CHESS_METADATA_URL = `${CHESS_API_BASE_URL}/api/chess/metadata`;
 const STARTING_FEN = new Chess().fen();
-const CONTROL_LABEL_CLASS =
-  "text-xs uppercase tracking-[0.12em] text-[color:var(--site-text-muted)]";
 const BOARD_CONTAINER_CLASS =
   "mx-auto w-full max-w-[500px] items-center justify-center text-center";
 const CHESS_V0_BASELINE: ChessVersionMetadata = {
@@ -398,7 +397,7 @@ const DebugLabel = ({
   label: string;
   tooltip?: React.ReactNode;
 }) => (
-  <span className="inline-flex items-center gap-1 text-[color:var(--site-text-muted)]">
+  <span className="inline-flex min-h-5 items-center gap-1 text-[color:var(--site-text-muted)]">
     <span>{label}</span>
     {tooltip ? (
       <InfoTooltip
@@ -422,13 +421,13 @@ const DebugMetric = ({
   tooltip?: React.ReactNode;
   value: unknown;
 }) => (
-  <div className="rounded-md border border-[color:var(--site-border)] bg-[color:var(--site-bg-soft)] px-3 py-2 text-left">
-    <p className="text-xs">
+  <div className="min-w-0">
+    <dt className="text-xs">
       <DebugLabel label={label} tooltip={tooltip} />
-    </p>
-    <p className="mt-1 text-sm font-semibold tabular-nums text-[color:var(--site-text-strong)]">
+    </dt>
+    <dd className="mt-1 break-words text-sm font-semibold tabular-nums text-[color:var(--site-text-strong)]">
       {formatDebugValue(value)}
-    </p>
+    </dd>
   </div>
 );
 
@@ -441,24 +440,26 @@ const DebugDetails = ({
   summary?: string;
   items: DebugDetailItem[];
 }) => {
+  const reportedItems = items.filter(
+    ({ value }) => formatDebugValue(value) !== "n/a",
+  );
+
   if (items.length === 0) {
     return null;
   }
 
   return (
-    <section className="rounded-md border border-[color:var(--site-border)] bg-[color:var(--site-bg-soft)] px-3 py-3 text-left">
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold text-[color:var(--site-text-strong)]">
-          {title}
-        </h3>
-      </div>
+    <section className="min-w-0 text-left">
+      <h3 className="text-sm font-semibold text-[color:var(--site-text-strong)]">
+        {title}
+      </h3>
       {summary ? (
         <p className="mt-2 text-xs leading-5 text-[color:var(--site-text-muted)]">
           {summary}
         </p>
       ) : null}
-      <dl className="mt-3 grid gap-2 text-xs text-[color:var(--site-text-muted)] sm:grid-cols-2">
-        {items.map(({ label, tooltip, value }) => (
+      <dl className="mt-3 grid gap-x-4 gap-y-3 text-xs text-[color:var(--site-text-muted)] sm:grid-cols-2">
+        {reportedItems.map(({ label, tooltip, value }) => (
           <div key={label} className="min-w-0">
             <dt className="break-words">
               <DebugLabel label={label} tooltip={tooltip} />
@@ -777,9 +778,9 @@ const ChessDebugPanel = ({
   }
 
   return (
-    <section className="mt-4 w-full text-[color:var(--site-text)]">
-      <details className="site-surface-card group rounded-lg p-4">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-left [&::-webkit-details-marker]:hidden">
+    <section className="mt-5 w-full text-[color:var(--site-text)]">
+      <details className="site-surface-card group rounded-lg">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg p-4 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--site-accent-focus-ring)] [&::-webkit-details-marker]:hidden">
           <h2 className="text-lg font-semibold text-[color:var(--site-text-strong)]">
             Latest Debug Information
           </h2>
@@ -791,7 +792,7 @@ const ChessDebugPanel = ({
             />
           </span>
         </summary>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <dl className="mx-4 grid grid-cols-2 gap-x-4 gap-y-4 border-t border-[color:var(--site-border)] pt-4 lg:grid-cols-4">
           <DebugMetric label="Version" value={debug?.version} />
           <DebugMetric
             label="Selected move"
@@ -828,8 +829,8 @@ const ChessDebugPanel = ({
             tooltip="Transposition-table hit rate: how often the search found a previously cached position during TT probes."
             value={ttHitRate}
           />
-        </div>
-        <div className="mt-3 grid gap-2 lg:grid-cols-2">
+        </dl>
+        <div className="mx-4 mt-5 grid gap-x-8 gap-y-6 border-t border-[color:var(--site-border)] pb-5 pt-4 lg:grid-cols-2">
           <DebugDetails
             title="Opening Book Info"
             summary={getOpeningBookSummary(debug?.opening_book)}
@@ -1582,8 +1583,8 @@ const ChessContent = () => {
           />
         </div>
       </section>
-      <ChessIntro />
       <ChessDebugPanel response={latestApiResponse} />
+      <ChessIntro />
       <ChessVersionInfo
         versions={chessVersions}
         metadata={chessMetadata}
