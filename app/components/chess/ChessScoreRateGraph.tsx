@@ -73,6 +73,10 @@ const CHANGELOG_URL = "/blog/autoresearch-chess/CHANGELOG.json";
 const GRAPH_STAGE_WIDTH = 1400;
 const GRAPH_STAGE_HEIGHT = 600;
 const Y_AXIS_GUTTER_WIDTH = 92;
+// Below this the axis labels get too small to read; narrower cards scroll.
+const MIN_STAGE_SCALE = 0.46;
+const TOOLTIP_OFFSET = 18;
+const TOOLTIP_EDGE = 12;
 const CHART_WIDTH = GRAPH_STAGE_WIDTH - Y_AXIS_GUTTER_WIDTH;
 const CHART_HEIGHT = GRAPH_STAGE_HEIGHT;
 const PADDING = {
@@ -138,7 +142,7 @@ const getOpponentResult = (
   return undefined;
 };
 
-const getOpponentLabel = (
+export const getOpponentLabel = (
   metadata: ChessMetadata | undefined,
   opponentName: string,
 ) => {
@@ -287,7 +291,10 @@ const ChessScoreRateGraph = ({
   useSvgYAxisTitle = false,
   xAxisTitleClassName = "text-[24px]",
 }: ChessScoreRateGraphProps) => {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const plotFrameRef = useRef<HTMLDivElement | null>(null);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
+  const [stageScale, setStageScale] = useState(1);
   const [fetchedMetadata, setFetchedMetadata] = useState<ChessMetadata | null>(
     null,
   );
@@ -297,6 +304,21 @@ const ChessScoreRateGraph = ({
   const [tooltipPosition, setTooltipPosition] = useState<TooltipPosition | null>(
     null,
   );
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) {
+      return;
+    }
+
+    const observer = new ResizeObserver(([entry]) => {
+      const fitScale = entry.contentRect.width / GRAPH_STAGE_WIDTH;
+      setStageScale(Math.min(1, Math.max(MIN_STAGE_SCALE, fitScale)));
+    });
+    observer.observe(section);
+
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (metadata || versions) {
@@ -372,30 +394,45 @@ const ChessScoreRateGraph = ({
   });
   const yTicks = buildYTicks(yDomain.min, yDomain.max);
 
-  const updateTooltipPosition = (
-    event: React.MouseEvent<SVGGElement>,
-  ) => {
-    const tooltipOffsetX = 18;
-    const tooltipOffsetY = 18;
-    const tooltipWidth = tooltipRef.current?.offsetWidth ?? 360;
-    const tooltipHeight = tooltipRef.current?.offsetHeight ?? 180;
-    const maxLeft = GRAPH_STAGE_WIDTH - tooltipWidth - 12;
-    const maxTop = GRAPH_STAGE_HEIGHT - tooltipHeight - 12;
+  const placeTooltip = (left: number, top: number) => {
+    const frameWidth = plotFrameRef.current?.offsetWidth ?? 0;
+    const frameHeight = plotFrameRef.current?.offsetHeight ?? 0;
+    const tooltipWidth = tooltipRef.current?.offsetWidth ?? 240;
+    const tooltipHeight = tooltipRef.current?.offsetHeight ?? 140;
 
     setTooltipPosition({
       left: Math.max(
-        12,
-        Math.min(event.nativeEvent.offsetX + tooltipOffsetX, maxLeft),
+        TOOLTIP_EDGE,
+        Math.min(left, frameWidth - tooltipWidth - TOOLTIP_EDGE),
       ),
       top: Math.max(
-        12,
-        Math.min(event.nativeEvent.offsetY + tooltipOffsetY, maxTop),
+        TOOLTIP_EDGE,
+        Math.min(top, frameHeight - tooltipHeight - TOOLTIP_EDGE),
       ),
     });
   };
 
+  const placeTooltipAtPointer = (event: React.MouseEvent<SVGGElement>) => {
+    const frame = plotFrameRef.current?.getBoundingClientRect();
+    if (!frame) {
+      return;
+    }
+
+    placeTooltip(
+      event.clientX - frame.left + TOOLTIP_OFFSET,
+      event.clientY - frame.top + TOOLTIP_OFFSET,
+    );
+  };
+
+  const placeTooltipAtPoint = (x: number, y: number) =>
+    placeTooltip(
+      (Y_AXIS_GUTTER_WIDTH + x) * stageScale + TOOLTIP_OFFSET,
+      y * stageScale + TOOLTIP_OFFSET,
+    );
+
   return (
     <section
+      ref={sectionRef}
       className={`site-surface-card relative rounded-lg p-4 ${className}`}
     >
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
@@ -441,12 +478,23 @@ const ChessScoreRateGraph = ({
       ) : null}
 
       {points.length > 0 ? (
-        <div className="relative overflow-x-auto">
+        <div className="overflow-x-auto">
           <div
+            ref={plotFrameRef}
             className="relative"
-            style={{ width: `${GRAPH_STAGE_WIDTH}px`, height: `${GRAPH_STAGE_HEIGHT}px` }}
+            style={{
+              width: `${GRAPH_STAGE_WIDTH * stageScale}px`,
+              height: `${GRAPH_STAGE_HEIGHT * stageScale}px`,
+            }}
           >
-            <div className="flex h-full items-stretch">
+            <div
+              className="flex origin-top-left items-stretch"
+              style={{
+                width: `${GRAPH_STAGE_WIDTH}px`,
+                height: `${GRAPH_STAGE_HEIGHT}px`,
+                transform: `scale(${stageScale})`,
+              }}
+            >
               <div
                 className="flex shrink-0 items-center justify-center"
                 style={{ width: `${Y_AXIS_GUTTER_WIDTH}px` }}
@@ -579,30 +627,19 @@ const ChessScoreRateGraph = ({
                       className="cursor-pointer outline-none"
                       onMouseEnter={(event) => {
                         setHoveredPoint(point);
-                        updateTooltipPosition(event);
+                        placeTooltipAtPointer(event);
                       }}
                       onMouseMove={(event) => {
                         setHoveredPoint(point);
-                        updateTooltipPosition(event);
+                        placeTooltipAtPointer(event);
                       }}
                       onMouseLeave={() => {
                         setHoveredPoint(null);
                         setTooltipPosition(null);
                       }}
                       onFocus={() => {
-                        const tooltipWidth = tooltipRef.current?.offsetWidth ?? 360;
-                        const tooltipHeight = tooltipRef.current?.offsetHeight ?? 180;
                         setHoveredPoint(point);
-                        setTooltipPosition({
-                          left: Math.max(
-                            12,
-                            Math.min(x + 18, GRAPH_STAGE_WIDTH - tooltipWidth - 12),
-                          ),
-                          top: Math.max(
-                            12,
-                            Math.min(y + 18, GRAPH_STAGE_HEIGHT - tooltipHeight - 12),
-                          ),
-                        });
+                        placeTooltipAtPoint(x, y);
                       }}
                       onBlur={() => {
                         setHoveredPoint(null);
@@ -612,18 +649,7 @@ const ChessScoreRateGraph = ({
                         if (event.key === "Enter" || event.key === " ") {
                           event.preventDefault();
                           setHoveredPoint(point);
-                          const tooltipWidth = tooltipRef.current?.offsetWidth ?? 360;
-                          const tooltipHeight = tooltipRef.current?.offsetHeight ?? 180;
-                          setTooltipPosition({
-                            left: Math.max(
-                              12,
-                              Math.min(x + 18, GRAPH_STAGE_WIDTH - tooltipWidth - 12),
-                            ),
-                            top: Math.max(
-                              12,
-                              Math.min(y + 18, GRAPH_STAGE_HEIGHT - tooltipHeight - 12),
-                            ),
-                          });
+                          placeTooltipAtPoint(x, y);
                         }
                       }}
                       aria-label={`${formatVersionLabel(point.version)} score rate ${formatRate(point.scoreRate)}`}
@@ -650,11 +676,12 @@ const ChessScoreRateGraph = ({
                   );
                 })}
               </svg>
+            </div>
 
-                {hoveredPoint ? (
+            {hoveredPoint ? (
                 <div
                   ref={tooltipRef}
-                  className="site-tooltip-panel pointer-events-none absolute z-10 max-w-[360px] rounded-lg p-4 text-[20px]"
+                  className="site-tooltip-panel pointer-events-none absolute z-10 w-max max-w-[240px] rounded-lg p-3 text-sm"
                   style={{
                     left: `${tooltipPosition?.left ?? 12}px`,
                     top: `${tooltipPosition?.top ?? 12}px`,
@@ -664,11 +691,11 @@ const ChessScoreRateGraph = ({
                     <strong className="text-[color:var(--site-text-strong)]">
                       {formatVersionLabel(hoveredPoint.version)}
                     </strong>
-                    <span className="rounded-full border border-[color:var(--site-border)] px-2 py-0.5 text-[14px] uppercase tracking-[0.12em] text-[color:var(--site-text-muted)]">
+                    <span className="rounded-full border border-[color:var(--site-border)] px-2 py-0.5 text-[11px] uppercase tracking-[0.12em] text-[color:var(--site-text-muted)]">
                       {hoveredPoint.status}
                     </span>
                   </div>
-                  <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
+                  <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 tabular-nums">
                     <dt className="text-[color:var(--site-text-muted)]">
                       Experiment
                     </dt>
@@ -691,7 +718,6 @@ const ChessScoreRateGraph = ({
                   </dl>
                 </div>
               ) : null}
-            </div>
           </div>
         </div>
       ) : null}
