@@ -93,12 +93,12 @@ const ChessVersionInfo = ({
     showFallbackGraphOnError && !isLoading && Boolean(error);
 
   return (
-    <div className="mt-4 p-4 text-[color:var(--site-text)]">
+    <div className="mt-12 text-[color:var(--site-text)]">
       <h2
         className="site-section-heading z-[6] mx-auto mb-3 w-[90%] border-b-2 pt-5 text-center text-[1.4rem]
         max-lg:pt-3 lg:text-[1.8rem] xl:mb-5 xl:text-[2rem] xxl:text-[2.4rem]"
       >
-        Information Panel
+        Engine Versions
       </h2>
       {isLoading ? (
         <p className="site-surface-card rounded-lg p-4 text-center text-[color:var(--site-text-muted)]">

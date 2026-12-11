@@ -6,6 +6,9 @@ import ChessVersionInfo, {
   type ChessMetadata,
   type ChessVersionMetadata,
 } from "./ChessVersionInfo";
+import { FaChevronDown } from "react-icons/fa6";
+import { PawnIcon } from "./ChessPieceIcons";
+import ChessIntro from "./ChessIntro";
 import InfoTooltip from "@/app/components/shared/feedback/InfoTooltip";
 import DropdownField from "@/app/components/shared/ui/DropdownField";
 
@@ -77,6 +80,8 @@ type ChessMetadataResponse = ChessMetadata;
 const CHESS_API_BASE_URL = "https://chess.sneakyowl.net";
 const CHESS_METADATA_URL = `${CHESS_API_BASE_URL}/api/chess/metadata`;
 const STARTING_FEN = new Chess().fen();
+const CONTROL_LABEL_CLASS =
+  "text-xs uppercase tracking-[0.12em] text-[color:var(--site-text-muted)]";
 const BOARD_CONTAINER_CLASS =
   "mx-auto w-full max-w-[500px] items-center justify-center text-center";
 const CHESS_V0_BASELINE: ChessVersionMetadata = {
@@ -292,13 +297,13 @@ const EvaluationBar = ({
 
   if (typeof score !== "number") {
     return (
-      <div className={`${BOARD_CONTAINER_CLASS} mt-3`}>
+      <div className={`${BOARD_CONTAINER_CLASS} mb-2`}>
         <div className="mb-1 flex items-center justify-between text-xs uppercase tracking-[0.12em] text-[color:var(--site-text-muted)]">
           <span>Evaluation</span>
           <span>n/a</span>
         </div>
         <div
-          className="h-4 overflow-hidden border border-[color:var(--site-border-strong)] bg-[color:var(--site-bg-soft)]"
+          className="h-6 overflow-hidden border-2 border-[color:var(--site-border-strong)] bg-[color:var(--site-bg-soft)]"
           aria-hidden="true"
         >
           <div className="h-full w-full bg-[color:var(--site-text-faint)]" />
@@ -320,13 +325,13 @@ const EvaluationBar = ({
         : "Position is equal";
 
   return (
-    <div className={`${BOARD_CONTAINER_CLASS} mt-3`}>
+    <div className={`${BOARD_CONTAINER_CLASS} mb-2`}>
       <div className="mb-1 flex items-center justify-between text-xs uppercase tracking-[0.12em] text-[color:var(--site-text-muted)]">
         <span>Evaluation</span>
         <span>{evaluationText}</span>
       </div>
       <div
-        className="flex h-4 overflow-hidden border border-[color:var(--site-border-strong)] bg-[color:var(--site-bg-soft)]"
+        className="flex h-6 overflow-hidden border border-[color:var(--site-border-strong)] bg-[color:var(--site-bg-soft)]"
         aria-hidden="true"
       >
         <div
@@ -772,19 +777,19 @@ const ChessDebugPanel = ({
   }
 
   return (
-    <section className="mt-5 w-full text-[color:var(--site-text)]">
-      <details open className="site-surface-card rounded-lg p-4">
-        <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-          <div className="flex flex-col gap-1 text-left sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <h2 className="text-lg font-semibold text-[color:var(--site-text-strong)]">
-                Latest Debug Information
-              </h2>
-            </div>
-            <p className="pr-5 text-sm text-[color:var(--site-text-muted)] sm:pr-0">
-              {response.error ?? response.move ?? "No move returned"}
-            </p>
-          </div>
+    <section className="mt-4 w-full text-[color:var(--site-text)]">
+      <details className="site-surface-card group rounded-lg p-4">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-left [&::-webkit-details-marker]:hidden">
+          <h2 className="text-lg font-semibold text-[color:var(--site-text-strong)]">
+            Latest Debug Information
+          </h2>
+          <span className="flex items-center gap-3 text-sm text-[color:var(--site-text-muted)]">
+            {response.error ?? response.move ?? "No move returned"}
+            <FaChevronDown
+              aria-hidden="true"
+              className="h-3.5 w-3.5 transition-transform duration-200 group-open:rotate-180"
+            />
+          </span>
         </summary>
         <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <DebugMetric label="Version" value={debug?.version} />
@@ -870,95 +875,106 @@ const buildBoardHistoryText = (
   return lines.join("\n");
 };
 
+const getMoveMeta = (entry: BoardHistoryEntry) =>
+  [
+    entry.botVersion,
+    typeof entry.debug?.score === "number"
+      ? `score ${entry.debug.score}`
+      : null,
+    typeof entry.debug?.completed_depth === "number"
+      ? `depth ${entry.debug.completed_depth}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
 const BoardHistoryPanel = ({
   historyEntries,
   onCopy,
   copyState,
+  playerColor,
 }: {
   historyEntries: BoardHistoryEntry[];
+  playerColor: PlayerColor;
   onCopy: () => void;
   copyState: "idle" | "copied";
-}) => (
-  <section className="mt-5 w-full text-[color:var(--site-text)]">
-    <details open className="site-surface-card rounded-lg p-4">
-      <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-        <div className="flex flex-col gap-3 text-left sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <h2 className="text-lg font-semibold text-[color:var(--site-text-strong)]">
-              Board History
-            </h2>
-            <p className="mt-1 text-sm text-[color:var(--site-text-muted)]">
-              Stack of applied moves for debugging and replay. Please click on{" "}
-              &quot;Copy Board History&quot; and drop me an email if you
-              encounter a catastrophic blunder by the latest Chess Engine.
-            </p>
-          </div>
+}) => {
+  const listRef = useRef<HTMLOListElement>(null);
+
+  useEffect(() => {
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+  }, [historyEntries.length]);
+
+  return (
+    <section
+      aria-labelledby="chess-moves-heading"
+      className="flex flex-1 flex-col gap-3 border-t border-[color:var(--site-border)] pt-5"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="chess-moves-heading" className={CONTROL_LABEL_CLASS}>
+          Moves
+        </h2>
+        <div className="flex items-center gap-2">
+          <InfoTooltip
+            ariaLabel="Why copy the history?"
+            panelClassName="border border-[color:var(--site-border-strong)] bg-[color:var(--site-bg-elevated)] text-[color:var(--site-text-muted)] shadow-[0_18px_45px_rgba(0,0,0,0.28)]"
+            preferredPlacement="top"
+            className="shrink-0"
+          >
+            Spot a catastrophic blunder by the latest engine? Copy the history
+            and email it to me.
+          </InfoTooltip>
           <button
-            className="site-button-primary rounded px-4 py-2 disabled:cursor-not-allowed disabled:opacity-50"
+            className="site-button-secondary rounded-md px-3 py-1.5 text-sm"
             onClick={onCopy}
             disabled={historyEntries.length === 0}
             type="button"
           >
-            {copyState === "copied" ? "Copied history" : "Copy Board History"}
+            {copyState === "copied" ? "Copied" : "Copy history"}
           </button>
         </div>
-      </summary>
-      <div className="mt-4">
-        {historyEntries.length === 0 ? (
-          <p className="text-sm text-[color:var(--site-text-muted)]">
-            No moves recorded yet.
-          </p>
-        ) : (
-          <ol className="space-y-2">
-            {historyEntries.map((entry) => (
-              <li
-                key={`${entry.ply}-${entry.actor}-${entry.uci}-${entry.fenAfter}`}
-                className="rounded-md border border-[color:var(--site-border)] bg-[color:var(--site-bg-soft)] px-3 py-3 text-left"
-              >
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                  <span className="font-semibold text-[color:var(--site-text-strong)]">
-                    {entry.ply}. {entry.actor}
-                  </span>
-                  <span>{entry.san}</span>
-                  <span className="text-[color:var(--site-text-muted)]">
-                    UCI {entry.uci}
-                  </span>
-                  {entry.botVersion ? (
-                    <span className="text-[color:var(--site-text-muted)]">
-                      {entry.botVersion}
-                    </span>
-                  ) : null}
-                  {typeof entry.debug?.score === "number" ? (
-                    <span className="text-[color:var(--site-text-muted)]">
-                      score {entry.debug.score}
-                    </span>
-                  ) : null}
-                  {typeof entry.debug?.completed_depth === "number" ? (
-                    <span className="text-[color:var(--site-text-muted)]">
-                      depth {entry.debug.completed_depth}
-                    </span>
-                  ) : null}
-                </div>
-                <p className="mt-2 break-all text-xs text-[color:var(--site-text-muted)]">
-                  <span className="font-medium text-[color:var(--site-text)]">
-                    Before:
-                  </span>{" "}
-                  {entry.fenBefore}
-                </p>
-                <p className="mt-1 break-all text-xs text-[color:var(--site-text-muted)]">
-                  <span className="font-medium text-[color:var(--site-text)]">
-                    After:
-                  </span>{" "}
-                  {entry.fenAfter}
-                </p>
-              </li>
-            ))}
-          </ol>
-        )}
       </div>
-    </details>
-  </section>
-);
+      {historyEntries.length === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-md border border-dashed border-[color:var(--site-border)] px-4 py-8 text-center">
+          <PawnIcon
+            aria-hidden="true"
+            side={playerColor}
+            data-side={playerColor}
+            className="chess-empty-pawn h-10 w-10"
+          />
+          <p className="text-balance text-sm text-[color:var(--site-text-muted)]">
+            No moves yet. Drag a piece to start.
+          </p>
+        </div>
+      ) : (
+        <ol
+          ref={listRef}
+          className="chess-move-list max-h-[168px] overflow-y-auto"
+        >
+          {historyEntries.map((entry) => (
+            <li
+              key={`${entry.ply}-${entry.actor}-${entry.uci}-${entry.fenAfter}`}
+              className="flex items-baseline gap-3 border-b border-[color:var(--site-border)] py-1.5 text-sm last:border-b-0"
+            >
+              <span className="w-7 shrink-0 tabular-nums text-[color:var(--site-text-muted)]">
+                {entry.ply}.
+              </span>
+              <span className="w-12 shrink-0 text-[color:var(--site-text-muted)]">
+                {entry.actor}
+              </span>
+              <span className="font-semibold text-[color:var(--site-text-strong)]">
+                {entry.san}
+              </span>
+              <span className="ml-auto truncate text-xs tabular-nums text-[color:var(--site-text-muted)]">
+                {getMoveMeta(entry)}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+};
 
 const ChessContent = () => {
   const [game, setGame] = useState(new Chess());
@@ -1432,122 +1448,141 @@ const ChessContent = () => {
 
   return (
     <>
-      <div
-        className="mt-4 text-center text-2xl"
-        role="status"
-        aria-live="polite"
+      <section
+        aria-label="Play against the engine"
+        className="chess-play grid grid-cols-1 gap-5"
       >
-        {turnMessage}
-      </div>
-      {botMoveFailed ? (
-        <div className="mt-2 text-center">
-          <button
-            className="site-button-primary rounded px-4 py-2"
-            onClick={handleRetryBotMove}
-            type="button"
-          >
-            Retry bot move
-          </button>
-        </div>
-      ) : null}
-      <EvaluationBar
-        score={
-          typeof latestApiResponse?.debug?.score === "number"
-            ? latestApiResponse.debug.score
-            : undefined
-        }
-        playerColor={playerColor}
-      />
-      <div
-        className={`${BOARD_CONTAINER_CLASS} border-4 border-[color:var(--site-border-strong)]`}
-      >
-        <Chessboard
-          position={game.fen()}
-          boardOrientation={playerColor === "w" ? "white" : "black"}
-          showBoardNotation={true}
-          onPieceDrop={onDrop}
-          customLightSquareStyle={{ backgroundColor: "#d1fae5" }}
-          customDarkSquareStyle={{ backgroundColor: "#34d399" }}
-          customDropSquareStyle={{
-            boxShadow: "inset 0 0 1px 6px rgba(6,95,70,1)",
-          }}
-          autoPromoteToQueen={true}
-          arePiecesDraggable={pieceDraggable}
-          animationDuration={150}
-        />
-      </div>
-      <div className="mt-4 text-center">
-        <input
-          type="text"
-          className="site-input w-60 rounded-md p-2 sm:w-[500px] lg:w-[550px]"
-          placeholder="Enter FEN string"
-          aria-label="FEN string"
-          defaultValue={game.fen()} // Set initial value as the current game's FEN
-          ref={fenInputRef} // Attach the ref to the input element
-        />
-        <div className="mt-2 flex flex-col items-center justify-center gap-2 sm:flex-row">
-          <button
-            className="site-button-primary w-full rounded px-4 py-2 sm:w-auto"
-            onClick={handleFenSubmit}
-            type="button"
-          >
-            Submit FEN
-          </button>
-          <button
-            className="site-button-primary w-full rounded px-4 py-2 sm:w-auto"
-            onClick={handleReset}
-            type="button"
-          >
-            Reset
-          </button>
-          <button
-            className="site-button-primary w-full rounded px-4 py-2 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
-            onClick={handleUndoPlayerMove}
-            disabled={playerUndoFenStackRef.current.length === 0}
-            type="button"
-          >
-            Undo player move
-          </button>
-        </div>
-      </div>
-      <div className="mt-4 text-center">
-        Play as (You):
-        <DropdownField
-          ariaLabel="Play as"
-          className="mx-2 inline-block min-w-[8rem] align-middle"
-          options={[
-            { label: "White", value: "w" },
-            { label: "Black", value: "b" },
-          ]}
-          value={playerColor}
-          onChange={(value) => setPlayerColor(value as PlayerColor)}
-        />
-      </div>
-      <div className="mt-4 text-center">
-        Current Bot Version:
-        {metadataError ? (
-          <span className="mx-2 inline-flex rounded-full border border-[color:var(--site-border)] px-3 py-2 text-sm text-[color:var(--site-text-muted)]">
-            Live chess versions unavailable
-          </span>
-        ) : (
-          <DropdownField
-            ariaLabel="Current bot version"
-            className="mx-2 inline-block min-w-[12rem] align-middle"
-            options={servedBotOptions.map(({ label, value }) => ({
-              label,
-              value,
-            }))}
-            value={botVersion}
-            onChange={setBotVersion}
-            disabled={metadataLoading || servedBotOptions.length === 0}
+        <div className="w-full">
+          <EvaluationBar
+            score={
+              typeof latestApiResponse?.debug?.score === "number"
+                ? latestApiResponse.debug.score
+                : undefined
+            }
+            playerColor={playerColor}
           />
-        )}
-      </div>
-      <BoardHistoryPanel
-        historyEntries={boardHistory}
-        onCopy={handleCopyBoardHistory}
-        copyState={historyCopyState}
-      />
+          <div
+            className={`${BOARD_CONTAINER_CLASS} border-4 border-[color:var(--site-border-strong)]`}
+          >
+            <Chessboard
+              position={game.fen()}
+              boardOrientation={playerColor === "w" ? "white" : "black"}
+              showBoardNotation={true}
+              onPieceDrop={onDrop}
+              customLightSquareStyle={{ backgroundColor: "#d1fae5" }}
+              customDarkSquareStyle={{ backgroundColor: "#34d399" }}
+              customDropSquareStyle={{
+                boxShadow: "inset 0 0 1px 6px rgba(6,95,70,1)",
+              }}
+              autoPromoteToQueen={true}
+              arePiecesDraggable={pieceDraggable}
+              animationDuration={150}
+            />
+          </div>
+        </div>
+        <div className="site-surface-card flex flex-col gap-5 rounded-lg p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p
+              className="text-2xl font-semibold text-[color:var(--site-text-strong)]"
+              role="status"
+              aria-live="polite"
+            >
+              {turnMessage}
+            </p>
+            {botMoveFailed ? (
+              <button
+                className="site-button-primary rounded-md px-4 py-2"
+                onClick={handleRetryBotMove}
+                type="button"
+              >
+                Retry bot move
+              </button>
+            ) : null}
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <span className={CONTROL_LABEL_CLASS}>Play as</span>
+              <DropdownField
+                ariaLabel="Play as"
+                options={[
+                  { label: "White", value: "w" },
+                  { label: "Black", value: "b" },
+                ]}
+                value={playerColor}
+                onChange={(value) => setPlayerColor(value as PlayerColor)}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <span className={CONTROL_LABEL_CLASS}>Bot version</span>
+              {metadataError ? (
+                <span className="flex min-h-[2.5rem] items-center rounded-md border border-[color:var(--site-border)] px-3 text-sm text-[color:var(--site-text-muted)]">
+                  Live versions unavailable
+                </span>
+              ) : (
+                <DropdownField
+                  ariaLabel="Bot version"
+                  options={servedBotOptions.map(({ label, value }) => ({
+                    label,
+                    value,
+                  }))}
+                  value={botVersion}
+                  onChange={setBotVersion}
+                  disabled={metadataLoading || servedBotOptions.length === 0}
+                />
+              )}
+            </div>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="chess-fen-input" className={CONTROL_LABEL_CLASS}>
+              Position (FEN)
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <input
+                id="chess-fen-input"
+                type="text"
+                className="site-input min-w-[16rem] flex-[999_1_0%] rounded-md px-3 py-2 text-sm max-sm:min-w-0 max-sm:basis-full"
+                placeholder="Paste a FEN string"
+                spellCheck={false}
+                defaultValue={game.fen()}
+                ref={fenInputRef}
+              />
+              {/* The input's 999 grow share keeps the buttons at natural width
+                  beside it; once they wrap, the group fills its own row. */}
+              <div className="grid flex-1 grid-cols-2 gap-2 sm:flex">
+                <button
+                  className="site-button-primary col-span-2 whitespace-nowrap rounded-md px-4 py-2 sm:flex-1"
+                  onClick={handleFenSubmit}
+                  type="button"
+                >
+                  Load FEN
+                </button>
+                <button
+                  className="site-button-secondary whitespace-nowrap rounded-md px-4 py-2 sm:flex-1"
+                  onClick={handleReset}
+                  type="button"
+                >
+                  Reset
+                </button>
+                <button
+                  className="site-button-secondary whitespace-nowrap rounded-md px-4 py-2 sm:flex-1"
+                  onClick={handleUndoPlayerMove}
+                  disabled={playerUndoFenStackRef.current.length === 0}
+                  type="button"
+                >
+                  Undo move
+                </button>
+              </div>
+            </div>
+          </div>
+          <BoardHistoryPanel
+            historyEntries={boardHistory}
+            onCopy={handleCopyBoardHistory}
+            copyState={historyCopyState}
+            playerColor={playerColor}
+          />
+        </div>
+      </section>
+      <ChessIntro />
       <ChessDebugPanel response={latestApiResponse} />
       <ChessVersionInfo
         versions={chessVersions}

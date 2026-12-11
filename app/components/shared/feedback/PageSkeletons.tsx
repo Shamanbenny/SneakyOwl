@@ -84,15 +84,38 @@ export const ChessPageSkeleton = () => (
     aria-hidden="true"
   >
     <div id="chess" className={`${shellContainerClassName} pb-[50px]`}>
-      <div className="flex flex-col items-center">
-        <Skeleton className="mt-5 h-14 w-[280px] rounded-full sm:w-[420px]" />
-        <Skeleton className="mt-6 h-8 w-[150px] rounded-full" />
-        <Skeleton className="mt-4 aspect-square w-full max-w-[500px] rounded-[1rem]" />
-        <Skeleton className="mt-6 h-11 w-full max-w-[550px] rounded-md" />
-        <Skeleton className="mt-3 h-10 w-[140px] rounded-md" />
-        <Skeleton className="mt-6 h-10 w-[220px] rounded-md" />
-        <Skeleton className="mt-6 h-[260px] w-full rounded-[1.5rem]" />
+      {/* Mirrors ChessKnightTourTitle: the banner's svg viewBox is 382x102. */}
+      <div className="chess-tour">
+        <Skeleton className="aspect-[382/102] w-full rounded-md" />
+        <Skeleton className="mx-auto mt-2 h-4 w-[200px] rounded-full" />
       </div>
+      <div className="chess-play grid grid-cols-1 gap-5">
+        <div className="w-full">
+          <Skeleton className="mb-1 h-4 w-full rounded-full" />
+          <Skeleton className="mb-2 h-6 w-full rounded-sm" />
+          <Skeleton className="aspect-square w-full rounded-sm" />
+        </div>
+        <div className="site-surface-card flex flex-col gap-5 rounded-lg p-4 sm:p-5">
+          <Skeleton className="h-8 w-[140px] rounded-full" />
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            {Array.from({ length: 2 }).map((_, index) => (
+              <div key={index} className="flex flex-col gap-1.5">
+                <Skeleton className="h-4 w-20 rounded-full" />
+                <Skeleton className="h-10 w-full rounded-md" />
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Skeleton className="h-4 w-28 rounded-full" />
+            <Skeleton className="h-10 w-full rounded-md" />
+          </div>
+          <div className="flex flex-1 flex-col gap-3 border-t border-[color:var(--site-border)] pt-5">
+            <Skeleton className="h-4 w-16 rounded-full" />
+            <Skeleton className="min-h-[140px] flex-1 rounded-md" />
+          </div>
+        </div>
+      </div>
+      <Skeleton className="mt-10 h-[220px] w-full rounded-[26px]" />
     </div>
   </div>
 );

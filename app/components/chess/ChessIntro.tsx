@@ -62,12 +62,7 @@ const isExternalUrl = (href: string) => /^https?:\/\//.test(href);
 
 const ChessIntro = () => {
   return (
-    <section className="text-[color:var(--site-text)]">
-      <div className="w-full text-center">
-        <h1 className="pb-4 text-[4rem] text-[color:var(--site-accent)] drop-shadow-[0_0_6px] max-sm:text-[3rem]">
-          /chess
-        </h1>
-      </div>
+    <section className="mt-10 text-[color:var(--site-text)]">
       <article className="site-surface-card mx-auto rounded-[26px] p-4 sm:p-5 lg:p-6">
         <div className="mb-4 flex flex-wrap gap-2">
           {INTRO_TAGS.map((tag) => (

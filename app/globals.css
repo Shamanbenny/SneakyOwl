@@ -298,6 +298,33 @@ body *::selection {
   background-color: var(--site-accent);
 }
 
+/* Dark-chrome secondary scheme; matches buttonSecondary in /design-component. */
+.site-button-secondary {
+  border: 1px solid var(--site-border);
+  background-color: var(--site-bg-soft);
+  color: var(--site-text-strong);
+  transition:
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.site-button-secondary:hover:not(:disabled),
+.site-button-secondary:focus-visible {
+  border-color: var(--site-accent-border-strong);
+  color: var(--site-accent-soft);
+}
+
+.site-button-secondary:focus-visible {
+  outline: 2px solid var(--site-accent-focus-ring);
+  outline-offset: 2px;
+}
+
+.site-button-secondary:disabled {
+  cursor: not-allowed;
+  color: var(--site-text-muted);
+  opacity: 0.6;
+}
+
 .site-link-accent {
   color: var(--site-accent);
 }
@@ -3260,6 +3287,173 @@ body *::selection {
   border: 0;
 }
 /* ---------- [END] Decrypted Text ---------- */
+
+/* ---------- [START] Chess Knight Tour Title ---------- */
+.chess-tour {
+  margin: 0 auto 1.25rem;
+  width: 100%;
+  max-width: 640px;
+}
+
+/* Keeps the board on the first screen: 476px is everything above it (dock,
+   banner, caption, eval bar) plus a bottom margin. Shared with the skeleton. */
+@media (min-width: 1024px) {
+  .chess-tour {
+    max-width: 880px;
+  }
+
+  .chess-play {
+    grid-template-columns:
+      clamp(320px, calc(100svh - 476px), 500px)
+      minmax(0, 1fr);
+  }
+}
+
+/* The board's black pawn is outlined in black, which vanishes on the dark
+   panel. */
+.chess-empty-pawn[data-side="b"] path {
+  stroke: var(--site-text-muted);
+}
+
+.chess-move-list {
+  scrollbar-width: thin;
+  scrollbar-color: var(--site-border-strong) transparent;
+}
+
+.chess-tour-board {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.chess-tour-square {
+  fill: var(--site-bg-soft);
+}
+
+.chess-tour-square-alt {
+  fill: var(--site-bg-elevated);
+}
+
+.chess-tour-trail {
+  fill: none;
+  stroke: var(--site-accent-soft);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  opacity: 0.14;
+  animation:
+    chess-tour-trail-draw var(--chess-tour-duration) ease-out
+      var(--chess-tour-delay) both,
+    chess-tour-trail-settle 900ms cubic-bezier(0.22, 1, 0.36, 1)
+      calc(var(--chess-tour-delay) + var(--chess-tour-duration)) forwards;
+}
+
+.chess-tour-lit {
+  fill: var(--site-accent);
+  animation: chess-tour-land 650ms cubic-bezier(0.22, 1, 0.36, 1)
+    var(--chess-tour-delay) both;
+}
+
+.chess-tour-knight {
+  transform-box: fill-box;
+  transform-origin: center;
+  filter: drop-shadow(0 1.5px 1.5px rgba(0, 0, 0, 0.6));
+}
+
+.chess-tour-caption {
+  margin-top: 0.5rem;
+  text-align: center;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--site-text-muted);
+  animation: chess-tour-caption-in 500ms ease-out var(--chess-tour-delay) both;
+}
+
+.chess-tour-replay {
+  color: var(--site-accent);
+  text-decoration: underline;
+  text-decoration-color: var(--site-accent-border-soft);
+  text-underline-offset: 3px;
+  border-radius: 2px;
+  transition: color 150ms ease;
+}
+
+.chess-tour-replay:hover,
+.chess-tour-replay:focus-visible {
+  color: var(--site-accent-soft);
+}
+
+.chess-tour-replay:focus-visible {
+  outline: 2px solid var(--site-accent-focus-ring);
+  outline-offset: 2px;
+}
+
+.chess-tour-board:not([data-running]) .chess-tour-trail,
+.chess-tour-board:not([data-running]) .chess-tour-lit {
+  animation-play-state: paused;
+}
+
+@keyframes chess-tour-trail-draw {
+  /* Opacity 0 at the start hides the round caps, which otherwise show as
+     dots at both ends of an undrawn trail. */
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  1% {
+    opacity: 0.9;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 0.9;
+  }
+}
+
+@keyframes chess-tour-trail-settle {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0.14;
+  }
+}
+
+@keyframes chess-tour-land {
+  from {
+    opacity: 0;
+    fill: var(--site-text-strong);
+  }
+  35% {
+    opacity: 1;
+    fill: var(--site-accent-soft);
+  }
+  to {
+    opacity: 1;
+    fill: var(--site-accent);
+  }
+}
+
+@keyframes chess-tour-caption-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chess-tour-trail,
+  .chess-tour-lit,
+  .chess-tour-caption {
+    animation: none;
+  }
+}
+/* ---------- [END] Chess Knight Tour Title ---------- */
 
 @layer utilities {
   .text-balance {
