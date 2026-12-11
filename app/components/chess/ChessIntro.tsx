@@ -45,7 +45,7 @@ const INTRO_TAGS: IntroTag[] = [
 
 const LINKS = [
   {
-    href: "/blog/autoresearch-chess",
+    href: "/blog/chess-flask-coding-adventure",
     label: "Read my Coding Adventure",
   },
   {
@@ -75,7 +75,9 @@ const ChessIntro = () => {
               key={tag.id}
               className="inline-flex items-center gap-2 rounded-full border border-[color:var(--site-border-strong)] bg-[color:var(--site-bg-strong)] px-3 py-1.5 text-[0.78rem] font-medium text-[color:var(--site-text-strong)]"
             >
-              <span className="text-[color:var(--site-accent-soft)]">{tag.icon}</span>
+              <span aria-hidden="true" className="text-[color:var(--site-accent-soft)]">
+                {tag.icon}
+              </span>
               {tag.label}
             </span>
           ))}
@@ -123,7 +125,12 @@ const ChessIntro = () => {
                 className="inline-flex items-center gap-2 transition-colors duration-150 hover:text-[color:var(--site-accent-soft)] focus-visible:text-[color:var(--site-accent-soft)]"
               >
                 {link.label}
-                <FaArrowUpRightFromSquare className="h-3.5 w-3.5" />
+                {isExternalUrl(link.href) ? (
+                  <FaArrowUpRightFromSquare
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5"
+                  />
+                ) : null}
               </a>
             </React.Fragment>
           ))}

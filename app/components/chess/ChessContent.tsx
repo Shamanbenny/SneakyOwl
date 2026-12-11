@@ -78,7 +78,7 @@ const CHESS_API_BASE_URL = "https://chess.sneakyowl.net";
 const CHESS_METADATA_URL = `${CHESS_API_BASE_URL}/api/chess/metadata`;
 const STARTING_FEN = new Chess().fen();
 const BOARD_CONTAINER_CLASS =
-  "mx-auto w-[500px] items-center justify-center text-center max-sm:w-[230px] max-xs:w-[230px]";
+  "mx-auto w-full max-w-[500px] items-center justify-center text-center";
 const CHESS_V0_BASELINE: ChessVersionMetadata = {
   version: "v0",
   served: true,
@@ -297,7 +297,10 @@ const EvaluationBar = ({
           <span>Evaluation</span>
           <span>n/a</span>
         </div>
-        <div className="h-4 overflow-hidden border border-[color:var(--site-border-strong)] bg-[color:var(--site-bg-soft)]">
+        <div
+          className="h-4 overflow-hidden border border-[color:var(--site-border-strong)] bg-[color:var(--site-bg-soft)]"
+          aria-hidden="true"
+        >
           <div className="h-full w-full bg-[color:var(--site-text-faint)]" />
         </div>
       </div>
@@ -322,7 +325,10 @@ const EvaluationBar = ({
         <span>Evaluation</span>
         <span>{evaluationText}</span>
       </div>
-      <div className="flex h-4 overflow-hidden border border-[color:var(--site-border-strong)] bg-[color:var(--site-bg-soft)]">
+      <div
+        className="flex h-4 overflow-hidden border border-[color:var(--site-border-strong)] bg-[color:var(--site-bg-soft)]"
+        aria-hidden="true"
+      >
         <div
           className="h-full bg-white transition-[width] duration-200"
           style={{ width: `${whiteFill}%` }}
@@ -415,7 +421,7 @@ const DebugMetric = ({
     <p className="text-xs">
       <DebugLabel label={label} tooltip={tooltip} />
     </p>
-    <p className="mt-1 text-sm font-semibold text-[color:var(--site-text-strong)]">
+    <p className="mt-1 text-sm font-semibold tabular-nums text-[color:var(--site-text-strong)]">
       {formatDebugValue(value)}
     </p>
   </div>
@@ -766,7 +772,7 @@ const ChessDebugPanel = ({
   }
 
   return (
-    <section className="mx-auto mt-5 w-[300px] text-[color:var(--site-text)] sm:w-[560px] md:w-[680px] lg:w-[910px] xl:w-[1160px] xxl:w-[1480px]">
+    <section className="mt-5 w-full text-[color:var(--site-text)]">
       <details open className="site-surface-card rounded-lg p-4">
         <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
           <div className="flex flex-col gap-1 text-left sm:flex-row sm:items-start sm:justify-between">
@@ -873,7 +879,7 @@ const BoardHistoryPanel = ({
   onCopy: () => void;
   copyState: "idle" | "copied";
 }) => (
-  <section className="mx-auto mt-5 w-[300px] text-[color:var(--site-text)] sm:w-[560px] md:w-[680px] lg:w-[910px] xl:w-[1160px] xxl:w-[1480px]">
+  <section className="mt-5 w-full text-[color:var(--site-text)]">
     <details open className="site-surface-card rounded-lg p-4">
       <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
         <div className="flex flex-col gap-3 text-left sm:flex-row sm:items-start sm:justify-between">
@@ -958,6 +964,7 @@ const ChessContent = () => {
   const [game, setGame] = useState(new Chess());
   const [turnMessage, setTurnMessage] = useState("Your turn");
   const [pieceDraggable, setPieceDraggable] = useState(true);
+  const [botMoveFailed, setBotMoveFailed] = useState(false);
   const [botVersion, setBotVersion] = useState("");
   const [playerColor, setPlayerColor] = useState<PlayerColor>("w");
   const [latestApiResponse, setLatestApiResponse] =
@@ -1041,6 +1048,7 @@ const ChessContent = () => {
     setHistoryStartFen(options?.preservedHistoryStartFen ?? nextFen);
     setBoardHistory(options?.preservedBoardHistory ?? []);
     setHistoryCopyState("idle");
+    setBotMoveFailed(false);
     setLatestApiResponse(null);
     setGame(newGame);
     if (fenInputRef.current) {
@@ -1106,13 +1114,15 @@ const ChessContent = () => {
   const makeBotMove = async () => {
     const requestId = activeBotRequestIdRef.current + 1;
     activeBotRequestIdRef.current = requestId;
+    setBotMoveFailed(false);
     const currGame = new Chess(fenInputRef.current?.value);
     const selectedBot =
       servedBotOptions.find((option) => option.value === botVersion) ??
       servedBotOptions.at(-1);
+    // Only reached on the bot's turn, so the player must stay locked out.
     if (!selectedBot) {
       setTurnMessage("No served chess bot available");
-      setPieceDraggable(true);
+      setPieceDraggable(false);
       return;
     }
     setPieceDraggable(false); // Disable piece dragging while bot is playing OR game over
@@ -1150,7 +1160,6 @@ const ChessContent = () => {
       if (activeBotRequestIdRef.current !== requestId) {
         return;
       }
-      resetContextOnNextMoveRef.current = false;
       setLatestApiResponse(responseBody);
       if (!response.ok) {
         const errorDetails =
@@ -1161,6 +1170,9 @@ const ChessContent = () => {
           `API Error: ${response.status} ${response.statusText}. ${errorDetails}`,
         );
       }
+      // Clear only after the server accepted the request, so a retry after
+      // a failed first move still asks it to create the game context.
+      resetContextOnNextMoveRef.current = false;
 
       const { move } = responseBody;
 
@@ -1202,8 +1214,15 @@ const ChessContent = () => {
         return;
       }
       setTurnMessage("We could not fetch the bot move.");
-      setPieceDraggable(true);
+      setPieceDraggable(false);
+      setBotMoveFailed(true);
     }
+  };
+
+  const handleRetryBotMove = () => {
+    // makeBotMove reads the FEN input, which may hold unsubmitted edits.
+    if (fenInputRef.current) fenInputRef.current.value = game.fen();
+    makeBotMove();
   };
 
   const handleFenSubmit = () => {
@@ -1413,7 +1432,24 @@ const ChessContent = () => {
 
   return (
     <>
-      <div className="mt-4 text-center text-2xl">{turnMessage}</div>
+      <div
+        className="mt-4 text-center text-2xl"
+        role="status"
+        aria-live="polite"
+      >
+        {turnMessage}
+      </div>
+      {botMoveFailed ? (
+        <div className="mt-2 text-center">
+          <button
+            className="site-button-primary rounded px-4 py-2"
+            onClick={handleRetryBotMove}
+            type="button"
+          >
+            Retry bot move
+          </button>
+        </div>
+      ) : null}
       <EvaluationBar
         score={
           typeof latestApiResponse?.debug?.score === "number"
@@ -1445,6 +1481,7 @@ const ChessContent = () => {
           type="text"
           className="site-input w-60 rounded-md p-2 sm:w-[500px] lg:w-[550px]"
           placeholder="Enter FEN string"
+          aria-label="FEN string"
           defaultValue={game.fen()} // Set initial value as the current game's FEN
           ref={fenInputRef} // Attach the ref to the input element
         />
@@ -1452,12 +1489,14 @@ const ChessContent = () => {
           <button
             className="site-button-primary w-full rounded px-4 py-2 sm:w-auto"
             onClick={handleFenSubmit}
+            type="button"
           >
             Submit FEN
           </button>
           <button
             className="site-button-primary w-full rounded px-4 py-2 sm:w-auto"
             onClick={handleReset}
+            type="button"
           >
             Reset
           </button>
@@ -1465,6 +1504,7 @@ const ChessContent = () => {
             className="site-button-primary w-full rounded px-4 py-2 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
             onClick={handleUndoPlayerMove}
             disabled={playerUndoFenStackRef.current.length === 0}
+            type="button"
           >
             Undo player move
           </button>

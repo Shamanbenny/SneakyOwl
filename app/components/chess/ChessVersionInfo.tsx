@@ -107,7 +107,7 @@ const ChessVersionInfo = ({
       ) : null}
       {error ? (
         <p className="site-surface-card rounded-lg p-4 text-center text-[color:var(--site-text-muted)]">
-          Unable to load live chess engine metadata: {error}
+          {error}
         </p>
       ) : null}
       {!isLoading && !error && orderedVersions.length === 0 ? (
@@ -143,9 +143,9 @@ const ChessVersionInfo = ({
         {orderedVersions.map((versionInfo) => (
           <div key={versionInfo.version} className="site-surface-card rounded-lg p-4">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-2xl font-semibold">
+              <h3 className="text-2xl font-semibold">
                 Chess Bot {formatVersionLabel(versionInfo.version)}
-              </h2>
+              </h3>
               {versionInfo.version === latestServedVersion ? (
                 <span className="rounded-full border border-[color:var(--site-accent-teal)] bg-[color:var(--site-bg-soft)] px-2 py-1 text-xs uppercase tracking-[0.12em] text-[color:var(--site-accent-teal)]">
                   latest
@@ -174,7 +174,7 @@ const ChessVersionInfo = ({
                 Hypotheses:
               </strong>
             </p>
-            <ul className="mt-1 list-inside list-disc">
+            <ul className="mt-1 list-outside list-disc pl-5">
               {versionInfo.hypotheses.length > 0 ? (
                 versionInfo.hypotheses.map((hypothesis) => (
                   <li key={hypothesis}>{hypothesis}</li>
@@ -188,7 +188,7 @@ const ChessVersionInfo = ({
                 Benchmark results:
               </strong>{" "}
               {getBenchmarkTexts(versionInfo).length > 0 ? (
-                <ul className="mt-1 list-inside list-disc">
+                <ul className="mt-1 list-outside list-disc pl-5">
                   {getBenchmarkTexts(versionInfo).map((entry) => (
                     <li key={entry.opponentName}>
                       <span className="capitalize">
@@ -209,7 +209,7 @@ const ChessVersionInfo = ({
                     Limitations:
                   </strong>
                 </p>
-                <ul className="mt-1 list-inside list-disc">
+                <ul className="mt-1 list-outside list-disc pl-5">
                   {versionInfo.limitations.map((limitation) => (
                     <li key={limitation}>{limitation}</li>
                   ))}
