@@ -241,6 +241,12 @@ body *::selection {
   transform: rotate(180deg);
 }
 
+/* `.appContent *` sets z-index 2 on everything, so later flex/grid siblings
+   paint over an open menu; lift every ancestor that holds one. */
+.appContent :has(.site-dropdown__menu) {
+  z-index: 30;
+}
+
 .site-dropdown__menu {
   position: absolute;
   left: 0;
